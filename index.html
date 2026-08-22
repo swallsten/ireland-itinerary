@@ -630,6 +630,7 @@ button.ghost:hover{border-color:var(--accent);color:var(--accent-ink)}
     me = recall(NAME_KEY) || "";
     buildThreads();
     foldPastDays();
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }  // a re-boot must not stack pollers
     if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
       loadNotes();
       pollTimer = setInterval(function () {
@@ -672,11 +673,25 @@ button.ghost:hover{border-color:var(--accent);color:var(--accent-ink)}
       // the gate over a change they did not make.
       var saved = recall(PASS_KEY);
       if (saved) {
+        var fresh = null;
         try {
-          boot(await decrypt(saved), true);
-          flashUpdated();
-          return;
-        } catch (e) { store(PASS_KEY, null); }
+          fresh = await decrypt(saved);
+        } catch (e) {
+          // Only a failed decrypt means the stored passphrase is genuinely
+          // stale, which happens when the passphrase has been rotated.
+          store(PASS_KEY, null);
+        }
+        if (fresh) {
+          try {
+            boot(fresh, true);
+            flashUpdated();
+            return;
+          } catch (e) {
+            // The new copy did not render. That is not the passphrase's
+            // fault, so keep it and fall back to the manual banner.
+            if (window.console && console.warn) console.warn("silent update failed to render:", e);
+          }
+        }
       }
       $("updated").hidden = false;
     } catch (e) { /* offline: keep showing the cached copy */ }
