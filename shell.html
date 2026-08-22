@@ -537,8 +537,11 @@ button.ghost:hover{border-color:var(--accent);color:var(--accent-ink)}
   }
 
   function setStatus(state, text) {
-    $("dot").className = "dot " + (state || "");
-    $("who-txt").textContent = text;
+    // Both of these are inside #who, which loadNotes rewrites, so neither is
+    // guaranteed to exist by the time a later status arrives.
+    var dot = $("dot"), txt = $("who-txt");
+    if (dot) dot.className = "dot " + (state || "");
+    if (txt) txt.textContent = text;
   }
 
   function loadNotes(quiet) {
@@ -555,9 +558,9 @@ button.ghost:hover{border-color:var(--accent);color:var(--accent-ink)}
         var n = rows.length;
         var tally = n + (n === 1 ? " note" : " notes");
         if (me) {
-          $("who").innerHTML = '<span class="dot live"></span>You are <b>' + esc(me) + '</b> &middot; ' + tally;
+          $("who").innerHTML = '<span class="dot live" id="dot"></span><span id="who-txt">You are <b>' + esc(me) + '</b> &middot; ' + tally + '</span>';
         } else {
-          $("who").innerHTML = '<span class="dot live"></span>' + tally + ' &middot; open a section to read them';
+          $("who").innerHTML = '<span class="dot live" id="dot"></span><span id="who-txt">' + tally + ' &middot; open a section to read them</span>';
         }
       })
       .catch(function () {
